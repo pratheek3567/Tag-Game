@@ -1,6 +1,10 @@
 # Tag Game
 
-A tag game that runs in one web page. Open `index.html` in a browser to play.
+A tag game that runs in one web page.
+
+**Play it here: https://pratheek3567.github.io/Tag-Game/**
+
+You can also download `index.html` and open it in a browser.
 
 ## Ways to play
 - **2D** or **3D**
