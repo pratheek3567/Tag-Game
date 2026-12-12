@@ -10,7 +10,7 @@ You can also download `index.html` and open it in a browser.
 - **2D** or **3D**
 - **Vs a bot**, with 5 levels
 - **Online with a friend** on another computer
-- **2 players on one computer** (3D split screen): Blue uses W A S D, Red uses the arrow keys
+- **2 players on one computer** (3D, one shared screen): Blue uses W A S D, Red uses the arrow keys
 
 ## Features
 - Several maps, plus day and night
