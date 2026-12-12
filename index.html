@@ -59,8 +59,6 @@
 
   canvas#c2d { position:fixed; inset:0; width:100%; height:100%; display:block; }
   #v3d { position:fixed; inset:0; }
-  #splitLine { position:fixed; top:0; bottom:0; left:50%; width:4px; margin-left:-2px; background:#0f1115; z-index:3; box-shadow:0 0 0 1px rgba(255,255,255,.15); }
-  .splitTag { position:fixed; bottom:44px; z-index:4; color:#fff; font-weight:700; font-size:13px; background:rgba(15,17,21,.7); padding:4px 12px; border-radius:999px; }
   #hud { position:fixed; top:12px; left:50%; transform:translateX(-50%); z-index:4; display:flex; gap:12px; align-items:center;
          background:rgba(15,17,21,.82); border:1px solid var(--line); border-radius:999px; padding:6px 16px; font-weight:600; white-space:nowrap; backdrop-filter:blur(4px); }
   #hud .t { font-variant-numeric:tabular-nums; min-width:44px; text-align:center; font-size:18px; }
@@ -87,7 +85,7 @@
     </div>
     <div class="sect"><h3><b>3D</b> seen from behind your player</h3>
       <div class="choice"><div class="lvl" id="lvl3"><span>Vs bot</span><button data-lv="1">1</button><button data-lv="2">2</button><button data-lv="3">3</button><button data-lv="4">4</button><button data-lv="5">5</button></div><small>Play the 3D view alone against a bot · W A S D or arrows</small></div>
-      <div class="choice"><button id="b3dSplit">2 players · same computer</button><small>Split screen · Blue (left): W A S D · Red (right): arrow keys</small></div>
+      <div class="choice"><button id="b3dSplit">2 players · same computer</button><small>One screen for both · Blue: W A S D · Red: arrow keys</small></div>
       <div class="choice"><button id="b3d">Online · two computers</button><small>Each player opens this page on their own computer</small></div>
       <div class="choice gear"><button class="ghost" id="bSet3">⚙ 3D settings</button><div class="setSum" id="sum3d"></div></div>
     </div>
@@ -164,7 +162,6 @@
 <div class="panel" id="loading3d" hidden><div class="box"><h2>Loading 3D…</h2><p>Just a moment.</p></div></div>
 <canvas id="c2d" hidden></canvas>
 <div id="v3d" hidden></div>
-<div id="splitLine" hidden></div>
 <div id="mapName" hidden></div>
 <div id="hud" hidden><span id="hudL"></span><span class="t" id="hudT"></span><span id="hudR"></span></div>
 <div id="hudKeys" hidden></div>
@@ -811,7 +808,6 @@ function toMenu() {
   cancelAnimationFrame(loop); mode = null; game = null;
   if (net) { net.close(); net = null; }
   $('c2d').hidden = true; $('v3d').hidden = true; hud(false);
-  $('splitLine').hidden = true; document.querySelectorAll('.splitTag').forEach((e) => e.remove());
   show('menu');
   if (typeof sayHere === 'function') sayHere();
 }
@@ -1058,7 +1054,7 @@ async function load3d() {
   ren.shadowMap.enabled = true; ren.shadowMap.type = T.PCFSoftShadowMap;
   $('v3d').appendChild(ren.domElement);
   const scene = new T.Scene();
-  const cam3 = new T.PerspectiveCamera(55, 1, 0.1, 700), cam3b = new T.PerspectiveCamera(55, 1, 0.1, 700);
+  const cam3 = new T.PerspectiveCamera(55, 1, 0.1, 1200);
   const hemi = new T.HemisphereLight('#ffffff', '#4a5a40', 1.1); scene.add(hemi);
   const sun = new T.DirectionalLight('#fff4e0', 1.5); sun.castShadow = true;
   Object.assign(sun.shadow.camera, { left: -30, right: 30, top: 30, bottom: -30, near: 1, far: 120 }); sun.shadow.mapSize.set(2048, 2048);
@@ -1081,7 +1077,7 @@ async function load3d() {
   });
   const fit = () => { ren.setSize(innerWidth, innerHeight); cam3.aspect = innerWidth / innerHeight; cam3.updateProjectionMatrix(); };
   addEventListener('resize', fit); fit();
-  three = { T, ren, scene, cam: cam3, cam2: cam3b, hemi, sun, players, toX, toZ, S, mapKey: null, mapGroup: null, boostMeshes: [] };
+  three = { T, ren, scene, cam: cam3, hemi, sun, players, toX, toZ, S, mapKey: null, mapGroup: null, boostMeshes: [] };
   return three;
 }
 function build3dMap(map, night) {
@@ -1158,7 +1154,9 @@ function sync3dBoosts() {
 // 3D against a bot: the same game on one computer, the bot plays red.
 // Scrolling (mouse wheel, two fingers on a touchpad, or a touchpad pinch) moves the 3D camera
 // closer or farther, between about half and double the normal distance.
-const ZOOM_MIN = 0.55, ZOOM_MAX = 1.9;
+const ZOOM_MIN = 0.55, ZOOM_MAX = 3.5;
+// The camera sits this much farther back than it used to, so you see much more of the map.
+const VIEW_FAR = 1.6;
 let zoom3d = { base: null, k: 1 };
 addEventListener('wheel', (e) => {
   if (mode !== '3d') return;
@@ -1172,7 +1170,7 @@ async function start3dBot(lv) {
   botLv = lv;
   start3d(null, lv);
 }
-// Two players on one computer, each with half of the screen: blue (left) W A S D, red (right) arrows.
+// Two players on one computer sharing one screen: blue W A S D, red arrows. The camera keeps both in view.
 let split3d = false;
 function start3dSplit() {
   if (net) { net.close(); net = null; }
@@ -1198,16 +1196,13 @@ async function start3d(given, lv, split) {
   // The camera distance starts from the 3D setting; the mouse wheel or touchpad changes it.
   if (zoom3d.base !== (sets['3d'].cam || 1)) zoom3d = { base: sets['3d'].cam || 1, k: sets['3d'].cam || 1 };
   if (three.mapKey !== set.mapKey + set.night) build3dMap(game.map, set.night);
-  // Split screen sees much farther, so each player can spot the other across the map.
-  three.scene.fog.near = split ? 110 : 45; three.scene.fog.far = split ? (set.night ? 140 : 320) : (set.night ? 70 : 115);
-  document.querySelectorAll('.splitTag').forEach((e) => e.remove());
-  $('splitLine').hidden = !split;
-  if (split) [['Blue · W A S D', '25%', COLORS[0]], ['Red · arrow keys', '75%', COLORS[1]]].forEach(([txt, x, c]) => {
-    const e = document.createElement('div'); e.className = 'splitTag'; e.textContent = txt; e.style.left = x; e.style.transform = 'translateX(-50%)'; e.style.borderLeft = '4px solid ' + c; document.body.appendChild(e);
-  });
+  // You can see far: most of the map in daylight, less at night.
+  const fogFar = set.night ? 150 : 300;
+  three.scene.fog.near = set.night ? 50 : 100; three.scene.fog.far = fogFar;
+  let shareK = zoom3d.k * VIEW_FAR;
   $('v3d').hidden = false; hud(true);
   $('mapName').textContent = game.map.name + (host ? '' : " · host's settings");
-  $('hudKeys').textContent = split ? 'Blue (left): W A S D · Red (right): arrow keys · scroll to zoom · Esc: menu'
+  $('hudKeys').textContent = split ? 'Blue: W A S D · Red: arrow keys · scroll to zoom · Esc: menu'
     : 'You are ' + (me ? 'red' : 'blue') + ' · move with W A S D or the arrow keys · scroll to zoom · Esc: ' + (solo ? 'menu' : 'leave');
   const names = split ? ['Blue', 'Red'] : lv ? ['You', 'Bot level ' + lv] : me ? ['Them', 'You'] : ['You', 'Them'];
   sayHere();
@@ -1246,19 +1241,23 @@ async function start3d(given, lv, split) {
       pl.mat.emissive.set(p.fx.speed > 0 ? '#ffb020' : '#000000'); pl.mat.emissiveIntensity = p.fx.speed > 0 ? 0.35 + Math.sin(tm * 12) * 0.15 : 0;
     });
     sync3dBoosts();
-    const camK = zoom3d.k, W = innerWidth, H = innerHeight;
-    // One view per player in split screen (each half follows its own player), else one view.
-    const views = split ? [[0, t.cam, 0, Math.floor(W / 2)], [1, t.cam2, Math.ceil(W / 2), Math.floor(W / 2)]] : [[me, t.cam, 0, W]];
-    t.ren.setScissorTest(split);
-    for (const [pi, cam, x0, w] of views) {
-      const mp = t.players[pi].g.position;
-      cam.position.lerp({ x: mp.x, y: 17 * camK, z: mp.z + 14 * camK }, Math.min(1, dt * 5)); cam.lookAt(mp.x, 0, mp.z - 1);
-      if (Math.abs(cam.aspect - w / H) > 0.001) { cam.aspect = w / H; cam.updateProjectionMatrix(); }
-      t.sun.position.set(mp.x + 14, 34, mp.z + 10); t.sun.target.position.set(mp.x, 0, mp.z);
-      t.ren.setViewport(x0, 0, w, H); t.ren.setScissor(x0, 0, w, H);
-      t.ren.render(t.scene, cam);
+    let camK = zoom3d.k * VIEW_FAR, mp = t.players[me].g.position;
+    if (split) {
+      // One screen for both: look at the middle of the two, and pull back far enough to fit them both.
+      const a = t.players[0].g.position, b = t.players[1].g.position, asp = innerWidth / innerHeight;
+      mp = { x: (a.x + b.x) / 2, z: (a.z + b.z) / 2 };
+      const need = Math.max(camK, (Math.abs(a.x - b.x) / 2 + 14) / (11 * asp), (Math.abs(a.z - b.z) / 2 + 12) / 10);
+      shareK += (Math.min(9, need) - shareK) * Math.min(1, dt * 3);
+      camK = shareK;
     }
-    t.ren.setScissorTest(false);
+    // The fog starts beyond what the camera is looking at, however far back it is.
+    t.scene.fog.near = 22 * camK + (set.night ? 30 : 80); t.scene.fog.far = 22 * camK + fogFar;
+    t.cam.position.lerp({ x: mp.x, y: 17 * camK, z: mp.z + 14 * camK }, Math.min(1, dt * 5)); t.cam.lookAt(mp.x, 0, mp.z - 1);
+    // Shadows cover what the camera sees.
+    const sh = Math.max(30, 16 * camK), sc = t.sun.shadow.camera;
+    if (sc.right !== sh) { Object.assign(sc, { left: -sh, right: sh, top: sh, bottom: -sh, far: 120 + sh }); sc.updateProjectionMatrix(); }
+    t.sun.position.set(mp.x + 14, 34, mp.z + 10); t.sun.target.position.set(mp.x, 0, mp.z);
+    t.ren.render(t.scene, t.cam);
     drawHud(names);
     if (game.over) {
       if (!solo && net.host && net.conn.open) net.conn.send({ t: 'st', h: [game.p[0].x, game.p[0].y], it: game.it, left: 0, freeze: 0, over: true, b: [], fx: [[0, 0, 0, 0], [0, 0, 0, 0]] });
@@ -1323,7 +1322,7 @@ function doingNow() {
   if (!mode) return $('settings').hidden ? ($('suggest').hidden ? ($('online').hidden ? 'In the menu' : 'Setting up 3D online') : 'Writing a suggestion') : 'In settings';
   const where = game ? ' · ' + game.map.name : '';
   if (mode === '2d') return (botLv ? 'Vs bot level ' + botLv : '2D, same computer') + where;
-  return (split3d && !net ? '3D split screen, same computer' : botLv && !net ? '3D vs bot level ' + botLv : '3D online (' + (net && net.host ? 'host' : 'guest') + ')') + where;
+  return (split3d && !net ? '3D, 2 players on one computer' : botLv && !net ? '3D vs bot level ' + botLv : '3D online (' + (net && net.host ? 'host' : 'guest') + ')') + where;
 }
 async function sayHere() {
   const body = JSON.stringify({ app: 'tag', page: 'tag', doing: (document.hidden ? 'Background tab · ' : '') + doingNow(), first: hereFirst });
