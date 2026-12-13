@@ -1396,11 +1396,11 @@ async function sayHere() {
     // The owner blocked this address from their Admin View.
     if (r && r.status === 403) {
       seenToSay = seenToSay.filter((id) => !seenNow.includes(id));
-      const why = await r.text().catch(() => ''), timeUp = /^⏰/.test(why);
+      const why = await r.text().catch(() => ''), timeUp = /^⏰/.test(why), closed = /^🕒/.test(why);
       if (mode) toMenu();
-      $('blocked').querySelector('h2').textContent = timeUp ? "Time's up for today" : 'Blocked';
-      $('blocked').querySelector('.box > div').textContent = timeUp ? '⏰' : '⛔';
-      $('blockedP').textContent = why.replace(/^⏰\s*/, '') || 'The owner has blocked this computer from playing Tag.';
+      $('blocked').querySelector('h2').textContent = timeUp ? "Time's up for today" : closed ? 'Closed right now' : 'Blocked';
+      $('blocked').querySelector('.box > div').textContent = timeUp ? '⏰' : closed ? '🕒' : '⛔';
+      $('blockedP').textContent = why.replace(/^(⏰|🕒)\s*/, '') || 'The owner has blocked this computer from playing Tag.';
       $('blocked').hidden = false; return;
     }
     const ok = !!(r && r.ok);
@@ -1409,7 +1409,7 @@ async function sayHere() {
       hereServer = (hereServer + n) % SUGGEST_SERVERS.length; hereFirst = false;
       seenToSay = seenToSay.filter((id) => !seenNow.includes(id));
       const t = await r.text().catch(() => '');
-      if (t.charAt(0) === '{') { try { const o = JSON.parse(t); if (o.msgs) ownerMessages(o.msgs); if (o.left != null) timeLeft(+o.left); } catch (e) {} }
+      if (t.charAt(0) === '{') { try { const o = JSON.parse(t); if (o.msgs) ownerMessages(o.msgs); if (o.left != null) timeLeft(+o.left); if (o.kick) kicked(+o.kick); } catch (e) {} }
       return;
     }
   }
@@ -1424,6 +1424,14 @@ function timeLeft(min) {
   if (!at || leftWarned[at] || leftWarned[1]) return;
   leftWarned[at] = true;
   ownerMessages([{ id: 'left' + at + Date.now(), t: Date.now(), text: min <= 1 ? 'About 1 minute left for today.' : 'About ' + min + ' minutes left for today.', local: true }]);
+}
+// The owner ended the game for now (a kick): back to the menu, with a note. Once per kick.
+function kicked(t) {
+  let seen = 0; try { seen = +localStorage.getItem('tag.kicked') || 0; } catch (e) {}
+  if (!(t > seen)) return;
+  try { localStorage.setItem('tag.kicked', String(t)); } catch (e) {}
+  if (mode) toMenu();
+  ownerMessages([{ id: 'kick' + t, t, text: 'The owner ended your game. You can start a new one, but the owner may not want you to right now.', local: true, kick: true }]);
 }
 function msgWhen(t) {
   const d = new Date(+t), mins = Math.round((Date.now() - d) / 60000);
@@ -1442,7 +1450,9 @@ function nextOwnerMessage() {
   const m = msgQueue.shift();
   $('ownerMsgT').textContent = String(m.text || '');
   $('ownerMsgW').textContent = m.local ? 'From this page' : msgWhen(m.t);
-  $('ownerMsgH').textContent = m.local ? 'Heads up' : 'Message from the owner';
+  $('ownerMsgH').textContent = m.kick ? 'Game ended' : m.local ? 'Heads up' : m.warn ? 'Warning from the owner' : 'Message from the owner';
+  $('ownerMsg').querySelector('.head span').textContent = m.kick ? '👋' : m.warn ? '⚠️' : '📣';
+  $('ownerMsg').querySelector('.card').style.borderColor = m.warn ? '#e0a030' : '';
   $('ownerMsgOk').textContent = msgQueue.length ? 'OK · next message (' + msgQueue.length + ' more)' : 'OK';
   $('ownerMsg').hidden = false; msgPause = true;
   setTimeout(() => $('ownerMsgOk').focus(), 50);
