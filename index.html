@@ -73,7 +73,7 @@
   #hud .fx { font-size:14px; margin:0 2px; }
   #hudKeys { position:fixed; bottom:10px; left:50%; transform:translateX(-50%); z-index:4; color:#c9cede; font-size:13px; white-space:nowrap;
              background:rgba(15,17,21,.75); border-radius:999px; padding:3px 12px; }
-  #mapName { position:fixed; top:14px; left:14px; z-index:4; color:#fff; font-weight:700; font-size:14px; background:rgba(15,17,21,.6); padding:4px 12px; border-radius:999px; }
+  #mapName { position:fixed; top:38px; left:14px; z-index:4; color:#fff; font-weight:700; font-size:14px; background:rgba(15,17,21,.6); padding:4px 12px; border-radius:999px; }
   .dot { display:inline-block; width:10px; height:10px; border-radius:50%; margin-right:5px; vertical-align:middle; }
   textarea { font:inherit; width:100%; padding:12px 14px; border-radius:12px; border:1px solid var(--line); background:var(--bg); color:var(--text); resize:vertical; }
   textarea:focus, input:focus { outline:2px solid var(--accent); outline-offset:-1px; }
@@ -1409,10 +1409,22 @@ async function sayHere() {
       hereServer = (hereServer + n) % SUGGEST_SERVERS.length; hereFirst = false;
       seenToSay = seenToSay.filter((id) => !seenNow.includes(id));
       const t = await r.text().catch(() => '');
-      if (t.charAt(0) === '{') { try { const o = JSON.parse(t); if (o.msgs) ownerMessages(o.msgs); if (o.left != null) timeLeft(+o.left); if (o.kick) kicked(+o.kick); } catch (e) {} }
+      if (t.charAt(0) === '{') { try { const o = JSON.parse(t); if (o.msgs) ownerMessages(o.msgs); if (o.left != null) timeLeft(+o.left); if (o.kick) kicked(+o.kick); if (o.you) drawYou(String(o.you), url); } catch (e) {} }
       return;
     }
   }
+}
+// Your internet address and the server you're connected to, in the top left corner.
+function drawYou(addr, url) {
+  let el = $('youTag');
+  if (!el) {
+    el = document.createElement('div');
+    el.id = 'youTag';
+    el.style.cssText = 'position:fixed;left:8px;top:8px;z-index:60;pointer-events:none;padding:2px 8px;border-radius:999px;background:rgba(15,17,21,.78);color:#cfd3dc;border:1px solid #2a2f3a;font:11px/1.6 system-ui,sans-serif;white-space:nowrap';
+    el.title = 'Your internet address and the server you are connected to. The owner sees this.';
+    document.body.appendChild(el);
+  }
+  el.textContent = addr + ' · ' + (/railway\.app/.test(url) ? 'Railway' : /fly\.dev/.test(url) ? 'Fly.io' : /onrender\.com/.test(url) ? 'Render' : url.replace(/^https?:\/\//, ''));
 }
 // A message from the owner (sent from their Admin View): shown once, on top, until OK.
 const msgQueue = [], msgShown = {};
