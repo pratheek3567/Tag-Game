@@ -1387,9 +1387,12 @@ function doingNow() {
   return (split3d && !net ? '3D, 2 players on one computer' : botLv && !net ? '3D vs bot level ' + botLv : '3D online (' + (net && net.host ? 'host' : 'guest') + ')') + where;
 }
 let seenToSay = [], sayQueue = [];
+// A lasting id for this browser, so the owner sees the same person when their address changes.
+let hereDev = '';
+try { hereDev = localStorage.getItem('tagDeviceId') || ''; if (!/^[a-z0-9]{8,32}$/.test(hereDev)) { hereDev = Math.random().toString(36).slice(2, 10) + Date.now().toString(36); localStorage.setItem('tagDeviceId', hereDev); } } catch { /* private mode */ }
 async function sayHere() {
   const seenNow = seenToSay.slice(0, 10), sayNow = sayQueue[0];
-  const body = JSON.stringify({ app: 'tag', page: 'tag', doing: (document.hidden ? 'Background tab · ' : '') + doingNow(), first: hereFirst,
+  const body = JSON.stringify({ app: 'tag', page: 'tag', dev: hereDev || undefined, doing: (document.hidden ? 'Background tab · ' : '') + doingNow(), first: hereFirst,
     tz: new Date().getTimezoneOffset(), seen: seenNow.length ? seenNow : undefined, say: sayNow || undefined });
   for (let n = 0; n < SUGGEST_SERVERS.length; n++) {
     const url = SUGGEST_SERVERS[(hereServer + n) % SUGGEST_SERVERS.length];
