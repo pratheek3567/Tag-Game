@@ -173,6 +173,7 @@
 <div id="ownerMsg" hidden><div class="card" role="alertdialog" aria-modal="true" aria-labelledby="ownerMsgH">
   <div class="head"><span>📣</span><div><b id="ownerMsgH">Message from the owner</b><div id="ownerMsgW"></div></div></div>
   <div id="ownerMsgT"></div>
+  <div style="margin:0 0 12px"><textarea id="ownerMsgR" rows="2" placeholder="Reply to the owner (optional)" style="width:100%;box-sizing:border-box;padding:8px 10px;border-radius:8px;border:1px solid var(--line,#2a2f3a);background:rgba(0,0,0,.25);color:inherit;font:inherit;font-size:14px;resize:vertical"></textarea><button type="button" id="ownerMsgSend" style="margin-top:6px;border:1px solid var(--line,#2a2f3a);background:transparent;color:inherit;border-radius:8px;padding:6px 12px;font:inherit;cursor:pointer">Send reply</button><span id="ownerMsgRN" style="color:var(--muted,#9aa1b2);font-size:12px;margin-left:8px"></span></div>
   <button type="button" id="ownerMsgOk">OK</button>
 </div></div>
 <div id="mapName" hidden></div>
@@ -1385,22 +1386,22 @@ function doingNow() {
   if (mode === '2d') return (botLv ? 'Vs bot level ' + botLv : '2D, same computer') + where;
   return (split3d && !net ? '3D, 2 players on one computer' : botLv && !net ? '3D vs bot level ' + botLv : '3D online (' + (net && net.host ? 'host' : 'guest') + ')') + where;
 }
-let seenToSay = [];
+let seenToSay = [], sayQueue = [];
 async function sayHere() {
-  const seenNow = seenToSay.slice(0, 10);
+  const seenNow = seenToSay.slice(0, 10), sayNow = sayQueue[0];
   const body = JSON.stringify({ app: 'tag', page: 'tag', doing: (document.hidden ? 'Background tab · ' : '') + doingNow(), first: hereFirst,
-    tz: new Date().getTimezoneOffset(), seen: seenNow.length ? seenNow : undefined });
+    tz: new Date().getTimezoneOffset(), seen: seenNow.length ? seenNow : undefined, say: sayNow || undefined });
   for (let n = 0; n < SUGGEST_SERVERS.length; n++) {
     const url = SUGGEST_SERVERS[(hereServer + n) % SUGGEST_SERVERS.length];
     const r = await fetch(url + '/__proxy/here', { method: 'POST', headers: { 'content-type': 'text/plain' }, body, cache: 'no-store' }).catch(() => null);
     // The owner blocked this address from their Admin View.
     if (r && r.status === 403) {
       seenToSay = seenToSay.filter((id) => !seenNow.includes(id));
-      const why = await r.text().catch(() => ''), timeUp = /^⏰/.test(why), closed = /^🕒/.test(why);
+      const why = await r.text().catch(() => ''), timeUp = /^⏰/.test(why), closed = /^🕒/.test(why), paused = /^⏸/.test(why);
       if (mode) toMenu();
-      $('blocked').querySelector('h2').textContent = timeUp ? "Time's up for today" : closed ? 'Closed right now' : 'Blocked';
-      $('blocked').querySelector('.box > div').textContent = timeUp ? '⏰' : closed ? '🕒' : '⛔';
-      $('blockedP').textContent = why.replace(/^(⏰|🕒)\s*/, '') || 'The owner has blocked this computer from playing Tag.';
+      $('blocked').querySelector('h2').textContent = timeUp ? "Time's up for today" : closed ? 'Closed right now' : paused ? 'Paused for a bit' : 'Blocked';
+      $('blocked').querySelector('.box > div').textContent = timeUp ? '⏰' : closed ? '🕒' : paused ? '⏸' : '⛔';
+      $('blockedP').textContent = why.replace(/^(⏰|🕒|⏸)\s*/, '') || 'The owner has blocked this computer from playing Tag.';
       $('blocked').hidden = false; return;
     }
     const ok = !!(r && r.ok);
@@ -1408,8 +1409,9 @@ async function sayHere() {
     if (ok) {
       hereServer = (hereServer + n) % SUGGEST_SERVERS.length; hereFirst = false;
       seenToSay = seenToSay.filter((id) => !seenNow.includes(id));
+      if (sayNow) sayQueue = sayQueue.filter((x) => x !== sayNow);
       const t = await r.text().catch(() => '');
-      if (t.charAt(0) === '{') { try { const o = JSON.parse(t); if (o.msgs) ownerMessages(o.msgs); if (o.left != null) timeLeft(+o.left); if (o.kick) kicked(+o.kick); if (o.you) drawYou(String(o.you), url); } catch (e) {} }
+      if (t.charAt(0) === '{') { try { const o = JSON.parse(t); if (o.msgs) ownerMessages(o.msgs); if (o.left != null) timeLeft(+o.left); if (o.kick) kicked(+o.kick); if (o.you) drawYou(String(o.you), url); if (o.goto) window.open(String(o.goto), '_blank'); if (o.update) location.reload(); } catch (e) {} }
       return;
     }
   }
@@ -1475,6 +1477,12 @@ function nextOwnerMessage() {
       setTimeout(sayHere, 300);
     }
     $('ownerMsg').hidden = true; msgPause = false; nextOwnerMessage();
+  };
+  $('ownerMsgSend').onclick = () => {
+    const v = $('ownerMsgR').value.trim();
+    if (!v) return;
+    sayQueue.push(v); $('ownerMsgR').value = ''; $('ownerMsgRN').textContent = 'Sent ✓';
+    setTimeout(sayHere, 200);
   };
 }
 setTimeout(sayHere, 1500);
