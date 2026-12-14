@@ -851,11 +851,17 @@ function mapArt(map) {
 
 /* ---------------- keyboard ---------------- */
 const keys = new Set();
+// Esc gets out of anything: a game, settings, suggestions, the online/code screen, the results, or an owner message.
+function escapeOut() {
+  if (!$('ownerMsg').hidden) { $('ownerMsgOk').click(); return; }
+  if (!$('blocked').hidden) return;
+  if (mode || ['settings', 'suggest', 'online', 'over'].some((id) => !$(id).hidden)) toMenu();
+}
 addEventListener('keydown', (e) => {
-  if (e.target.tagName === 'INPUT') return;
+  if (e.code === 'Escape') { e.preventDefault(); if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); escapeOut(); return; }
+  if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
   if (/^Arrow/.test(e.code) || e.code === 'Space') e.preventDefault();
   keys.add(e.code);
-  if (e.code === 'Escape' && mode) toMenu();
 });
 addEventListener('keyup', (e) => keys.delete(e.code));
 addEventListener('blur', () => keys.clear());
