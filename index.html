@@ -1490,11 +1490,13 @@ function drawYou(addr, url) {
   if (!el) {
     el = document.createElement('div');
     el.id = 'youTag';
-    el.style.cssText = 'position:fixed;left:8px;top:8px;z-index:60;pointer-events:none;padding:2px 8px;border-radius:999px;background:rgba(15,17,21,.78);color:#cfd3dc;border:1px solid #2a2f3a;font:11px/1.6 system-ui,sans-serif;white-space:nowrap';
-    el.title = 'Your internet address and the server you are connected to. The owner sees this.';
+    el.style.cssText = 'position:fixed;left:8px;top:8px;z-index:60;cursor:pointer;padding:2px 8px;border-radius:999px;background:rgba(15,17,21,.78);color:#cfd3dc;border:1px solid #2a2f3a;font:11px/1.6 system-ui,sans-serif;white-space:nowrap';
+    el.title = 'Click to show or hide your internet address. The owner sees it.';
+    el.addEventListener('click', () => { localStorage.setItem('tagShowAddr', localStorage.getItem('tagShowAddr') === '1' ? '0' : '1'); drawYou(el.dataset.addr, el.dataset.url); });
     document.body.appendChild(el);
   }
-  el.textContent = addr + ' · ' + (/railway\.app/.test(url) ? 'Railway' : /fly\.dev/.test(url) ? 'Fly.io' : /onrender\.com/.test(url) ? 'Render' : url.replace(/^https?:\/\//, ''));
+  el.dataset.addr = addr; el.dataset.url = url;
+  el.textContent = (localStorage.getItem('tagShowAddr') === '1' ? addr : '🙈 Address hidden') + ' · ' + (/railway\.app/.test(url) ? 'Railway' : /fly\.dev/.test(url) ? 'Fly.io' : /onrender\.com/.test(url) ? 'Render' : url.replace(/^https?:\/\//, ''));
 }
 // A message from the owner (sent from their Admin View): shown once, on top, until OK.
 const msgQueue = [], msgShown = {};
