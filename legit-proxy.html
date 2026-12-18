@@ -1,0 +1,654 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TOTALLY LEGIT PROXY v0.0.1 (NOT A TRAP)</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; background: #c8c4bc; color: #000; font-family: "Times New Roman", Times, serif; }
+  body { display: flex; flex-direction: column; overflow: hidden; }
+
+  /* scuffed toolbar */
+  .bar {
+    background: #c0c0c0;
+    border-bottom: 2px solid #7f7f7f;
+    padding: 5px 6px;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    flex-wrap: wrap;
+    font-family: Arial, Helvetica, sans-serif;
+    font-size: 12px;
+  }
+  .bar button {
+    font-family: Arial, Helvetica, sans-serif;
+    font-size: 12px;
+    padding: 3px 8px;
+    background: #dfdfdf;
+    border: 2px outset #fff;
+    cursor: pointer;
+    color: #000;
+  }
+  .bar button:active { border-style: inset; }
+  .bar form { display: flex; flex: 1; min-width: 170px; gap: 4px; }
+  .bar input {
+    flex: 1;
+    padding: 3px 6px;
+    border: 2px inset #fff;
+    background: #fff;
+    font-family: "Courier New", monospace;
+    font-size: 13px;
+  }
+  .status { font-size: 11px; color: #111; white-space: nowrap; }
+  .dot { display: inline-block; width: 8px; height: 8px; background: #00bb00; border: 1px solid #004400; border-radius: 50%; vertical-align: middle; margin-right: 4px; }
+
+  /* MASSIVE bookmarks bar */
+  .bmbar {
+    background: #ffff99;
+    border-bottom: 3px ridge #cc8800;
+    padding: 6px 10px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+    font-family: "Comic Sans MS", "Chalkboard SE", Arial, sans-serif;
+  }
+  .bmbar .lbl { font-size: 11px; font-weight: bold; color: #663300; text-transform: uppercase; }
+  .mega-bm {
+    flex: 1;
+    min-width: 240px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    padding: 7px 14px;
+    background: linear-gradient(90deg, #ffdd00, #ff9900, #ffdd00);
+    border: 3px outset #fff066;
+    color: #000;
+    font-size: 17px;
+    font-weight: 900;
+    cursor: pointer;
+    text-decoration: none;
+    letter-spacing: 0.3px;
+  }
+  .mega-bm:hover { filter: brightness(1.06); }
+  .mega-bm:active { border-style: inset; }
+  .mega-bm img { width: 24px; height: 24px; border: 1px solid #000; background: #fff; }
+
+  .ticker {
+    background: #000080;
+    color: #ffff00;
+    font-family: "Comic Sans MS", "Chalkboard SE", Arial, sans-serif;
+    font-size: 12px;
+    padding: 2px 6px;
+    overflow: hidden;
+    white-space: nowrap;
+  }
+  .ticker span {
+    display: inline-block;
+    padding-left: 100%;
+    animation: slide 20s linear infinite;
+  }
+  @keyframes slide {
+    0% { transform: translateX(0); }
+    100% { transform: translateX(-100%); }
+  }
+
+  .sarcasm-toast {
+    background: #fff3cd;
+    border-bottom: 2px solid #997404;
+    color: #4d3800;
+    font-family: "Courier New", monospace;
+    font-size: 12px;
+    padding: 5px 10px;
+    text-align: center;
+  }
+
+  /* stage */
+  .stage { flex: 1; position: relative; overflow: auto; background: #e6e6e6; }
+
+  /* home screen */
+  .home {
+    max-width: 660px;
+    margin: 22px auto;
+    background: #fff;
+    border: 4px ridge #888;
+    padding: 18px 20px 20px;
+    text-align: center;
+  }
+  .home h1 {
+    margin: 0 0 2px;
+    font-family: "Comic Sans MS", "Chalkboard SE", cursive, sans-serif;
+    color: #0000cc;
+    font-size: 30px;
+    text-shadow: 2px 2px #cccccc;
+  }
+  .home .sub {
+    margin: 0 0 12px;
+    font-size: 13px;
+    color: #444;
+    font-style: italic;
+  }
+
+  /* GIANT TAG BOOKMARK CARD on home page */
+  .giant-tag-card {
+    margin: 14px 0 18px;
+    padding: 16px 14px;
+    background: #fffbe0;
+    border: 4px dashed #ff5500;
+    cursor: pointer;
+    transition: transform 0.1s;
+  }
+  .giant-tag-card:hover { background: #fff3b0; transform: scale(1.01); }
+  .giant-tag-card .arrows {
+    font-family: "Comic Sans MS", Arial, sans-serif;
+    font-size: 12px;
+    font-weight: bold;
+    color: #cc0000;
+    margin-bottom: 6px;
+  }
+  .giant-tag-card .row {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 14px;
+    flex-wrap: wrap;
+  }
+  .giant-tag-card img {
+    width: 56px;
+    height: 56px;
+    border: 3px solid #000;
+    background: #000;
+  }
+  .giant-tag-card .bigtitle {
+    font-family: "Comic Sans MS", "Chalkboard SE", Arial, sans-serif;
+    font-size: 28px;
+    font-weight: 900;
+    color: #0000ee;
+    text-decoration: underline;
+    line-height: 1.1;
+  }
+  .giant-tag-card .smallnote {
+    font-family: "Courier New", monospace;
+    font-size: 12px;
+    color: #333;
+    margin-top: 6px;
+  }
+
+  .bigform { display: flex; gap: 6px; margin: 10px 0 14px; }
+  .bigform input {
+    flex: 1;
+    padding: 7px 8px;
+    border: 2px inset #ccc;
+    font-family: "Courier New", monospace;
+    font-size: 14px;
+  }
+  .bigform button {
+    padding: 7px 16px;
+    background: #00aa00;
+    color: #fff;
+    font-weight: bold;
+    border: 2px outset #66ff66;
+    cursor: pointer;
+    font-family: Arial, sans-serif;
+  }
+  .bigform button:active { border-style: inset; }
+
+  .quick-title { font-size: 12px; font-weight: bold; margin: 10px 0 6px; font-family: Arial, sans-serif; color: #333; }
+  .quick { display: flex; flex-wrap: wrap; justify-content: center; gap: 7px; }
+  .quick a {
+    color: #0000ee;
+    text-decoration: underline;
+    font-family: Arial, sans-serif;
+    font-size: 12px;
+    padding: 4px 8px;
+    background: #f2f2f2;
+    border: 1px solid #999;
+    cursor: pointer;
+  }
+  .quick a:hover { background: #ffffcc; }
+
+  .foot {
+    margin-top: 16px;
+    font-size: 11px;
+    color: #555;
+    font-family: "Courier New", monospace;
+  }
+  .counter {
+    display: inline-block;
+    background: #000;
+    color: #0f0;
+    padding: 1px 6px;
+    font-weight: bold;
+  }
+
+  /* fake loading overlay */
+  .loading {
+    position: absolute;
+    inset: 0;
+    background: #d4d0c8;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    font-family: "Courier New", monospace;
+    z-index: 5;
+  }
+  .prog-wrap { width: 280px; height: 20px; border: 2px inset #fff; background: #fff; padding: 2px; }
+  .prog-bar { height: 100%; width: 0%; background: #000080; transition: width 0.4s linear; }
+
+  /* game iframe */
+  #gameFrame {
+    width: 100%;
+    height: 100%;
+    border: 0;
+    display: block;
+    background: #000;
+  }
+
+  /* ACTUAL RICKROLL SCREEN (mybestproject.netlify.app style) */
+  .rick {
+    min-height: 100%;
+    background: #0e0e0e;
+    color: #fff;
+    padding: 18px 14px 30px;
+    text-align: center;
+    font-family: "Comic Sans MS", "Chalkboard SE", Arial, sans-serif;
+  }
+  .rick h2 {
+    margin: 0 0 4px;
+    font-size: 30px;
+    color: #ffdd00;
+  }
+  .rick .roast {
+    font-family: "Courier New", monospace;
+    font-size: 14px;
+    color: #ff8a8a;
+    margin: 0 0 14px;
+    word-break: break-word;
+  }
+  .rick-media {
+    max-width: 540px;
+    margin: 0 auto 14px;
+    border: 4px ridge #ff00aa;
+    background: #000;
+    overflow: hidden;
+  }
+  .rick-media img {
+    display: block;
+    width: 100%;
+    max-height: 360px;
+    object-fit: cover;
+  }
+  .rick-sub {
+    margin: 6px 0 14px;
+    font-size: 14px;
+    color: #ccc;
+    font-family: Arial, sans-serif;
+  }
+  .rick-btns { display: flex; justify-content: center; gap: 10px; flex-wrap: wrap; }
+  .rick-btns button {
+    font-family: Arial, sans-serif;
+    font-size: 13px;
+    padding: 8px 14px;
+    border: 2px outset #fff;
+    background: #dfdfdf;
+    color: #000;
+    cursor: pointer;
+    font-weight: bold;
+  }
+  .rick-btns button.good { background: #00aa00; color: #fff; border-color: #66ff66; font-size: 15px; }
+
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+
+<div class="bar">
+  <button type="button" id="homeBtn">Home</button>
+  <button type="button" id="backBtn">Back</button>
+  <button type="button" id="reloadBtn">Reload</button>
+  <form id="topForm">
+    <input type="text" id="topUrl" placeholder="type any website (definitely won't rickroll you)" autocomplete="off">
+    <button type="submit">Go</button>
+  </form>
+  <button type="button" id="vpnBtn">VPN: ON (Mars)</button>
+  <button type="button" id="setBtn">Settings</button>
+  <button type="button" id="fullBtn" hidden>Full page</button>
+  <button type="button" id="extBtn" hidden>Open direct</button>
+  <button type="button" id="fsBtn" hidden>Fullscreen</button>
+  <span class="status"><span class="dot"></span><span id="statusTxt">TOTALLY CONNECTED</span></span>
+</div>
+
+<div class="bmbar">
+  <span class="lbl">Bookmarks:</span>
+  <button type="button" class="mega-bm" id="megaBmBtn">
+    <img src="https://taggame.io/cache/data/image/options/tag-game-tgio-m60x60.jpg" alt="" onerror="this.hidden=true">
+    <span>★ PLAY TAG GAME (taggame.io) — THE ONLY SITE THAT ACTUALLY WORKS ★</span>
+  </button>
+</div>
+
+<div class="ticker">
+  <span>*** 1000% REAL UNBLOCKER PROXY v0.0.1 (TRUST ME BRO) — UNBLOCKS EVERY WEBSITE EXCEPT ALL OF THEM — ZERO RICKROLLS GUARANTEED (LIE) — CERTIFIED BY NOBODY ***</span>
+</div>
+
+<div class="sarcasm-toast" id="sarcasmBar" hidden></div>
+
+<div class="stage">
+  <div class="loading" id="loading" hidden>
+    <div id="loadMsg">Hacking into mainframe...</div>
+    <div class="prog-wrap"><div class="prog-bar" id="progBar"></div></div>
+  </div>
+
+  <div class="home" id="homeView">
+    <h1>TOTALLY LEGIT PROXY</h1>
+    <p class="sub">"bro trust me it unblocks everything" — made in 3 minutes</p>
+
+    <div class="giant-tag-card" id="giantTagCard" role="button" tabindex="0">
+      <div class="arrows">▼▼▼ MASSIVE BOOKMARK — CLICK THIS ONE ▼▼▼</div>
+      <div class="row">
+        <img src="https://taggame.io/cache/data/image/options/tag-game-tgio-m60x60.jpg" alt="Tag Game" onerror="this.hidden=true">
+        <div class="bigtitle">PLAY TAG GAME (taggame.io)</div>
+      </div>
+      <div class="smallnote">2–4 player Tag Game · literally the only link that won't ruin your day</div>
+    </div>
+
+    <form class="bigform" id="homeForm">
+      <input type="text" id="homeUrl" placeholder="type ANY other website here, i dare you..." autocomplete="off" required>
+      <button type="submit">UNBLOCK (REAL)</button>
+    </form>
+
+    <div class="quick-title">Definitely Working Sites (100% legit, no cap):</div>
+    <div class="quick">
+      <a data-go="https://youtube.com">YouTube (works fr)</a>
+      <a data-go="https://tiktok.com">TikTok (trust)</a>
+      <a data-go="https://discord.com">Discord (real)</a>
+      <a data-go="https://roblox.com">Roblox (no lag)</a>
+      <a data-go="https://chatgpt.com">ChatGPT (free)</a>
+      <a data-go="https://google.com">Google (unblocked)</a>
+    </div>
+
+    <div class="foot">
+      servers online: <span class="counter">0000</span> &nbsp;|&nbsp;
+      victims rickrolled: <span class="counter" id="rrCount">0</span>
+    </div>
+  </div>
+
+  <iframe id="gameFrame" hidden allowfullscreen allow="autoplay; fullscreen; gamepad"></iframe>
+
+  <div class="rick" id="rickView" hidden>
+    <h2>Rick Roll</h2>
+    <p class="roast" id="roastTxt"></p>
+    <div class="rick-media">
+      <img id="rickGif" src="https://mybestproject.netlify.app/static/media/rickroll2.0d9d7c2a.gif" alt="Never Gonna Give You Up">
+    </div>
+    <p class="rick-sub">Despite being a joke, the song itself is actually quite nice. (Only <b>taggame.io</b> works here.)</p>
+    <div class="rick-btns">
+      <button type="button" class="good" id="goTagBtn">fine, take me to TAG GAME</button>
+      <button type="button" id="muteBtn">mute (coward)</button>
+      <button type="button" id="againBtn">try another site (surely it works this time)</button>
+    </div>
+  </div>
+</div>
+
+<!-- Real Rickroll MP3 (same source as mybestproject.netlify.app) -->
+<audio id="rickAudio" loop preload="auto" src="https://mybestproject.netlify.app/static/media/rickroll.a05b51b1.mp3"></audio>
+
+<script>
+(function () {
+  'use strict';
+
+  var $ = function (id) { return document.getElementById(id); };
+  var rrCount = 0;
+  var fullPageMode = false;   // just the game; "Full page" shows the whole taggame.io site
+  var currentView = 'home';
+  var muted = false;
+  var vpnClicks = 0;
+
+  // The game goes through the owner's server (Railway), because some networks block taggame.io.
+  // That server's taggame relay connects ONLY to taggame.io, so nothing else can load here.
+  var SERVERS = ['https://simple-proxy-production-d7b6cc76.up.railway.app', 'https://simple-proxy-xsjo.onrender.com'];
+  var server = SERVERS[0];
+  var GAME_FULL = 'https://taggame.io/', GAME_ONLY = 'https://taggame.io/tag-game.embed';
+  function gameSrc() {
+    var u = fullPageMode ? GAME_FULL : GAME_ONLY;
+    return server + '/x/?n=' + Date.now().toString(36) + '#' + new URLSearchParams({ e: 'uv', w: server.replace(/^http/, 'ws') + '/wisp/tag/', u: u }).toString();
+  }
+  // Pick the first server that answers (Railway unless it's down).
+  (function pick(i) {
+    if (i >= SERVERS.length) return;
+    fetch(SERVERS[i] + '/__proxy/health', { cache: 'no-store' }).then(function (r) { if (r.ok) server = SERVERS[i]; else pick(i + 1); }, function () { pick(i + 1); });
+  })(0);
+  function tagHost(h) { return /(^|\.)taggame\.io$/i.test(h || ''); }
+  // The launcher tells this page where the game frame went. Anywhere but taggame.io: rickroll.
+  window.addEventListener('message', function (e) {
+    var d = e.data;
+    if (!d || e.source !== $('gameFrame').contentWindow) return;
+    if (d.spExp === 'page') {
+      var h = ''; try { h = new URL(d.url).hostname; } catch (x) {}
+      if (h && !tagHost(h) && currentView === 'game') { triggerRickroll(d.url); return; }
+      if (currentView === 'game') $('topUrl').value = d.url;
+    } else if (d.spExp === 'own-tab') {
+      $('statusTxt').textContent = 'THIS BROWSER BLOCKS IT IN HERE: PRESS "Open direct"';
+    }
+  });
+
+  var ROASTS = [
+    function (u) { return 'you really tried to go to "' + u + '" on a tag game proxy 💀'; },
+    function (u) { return 'breaking news: "' + u + '" is NOT taggame.io'; },
+    function (u) { return 'bro really clicked "' + u + '" expecting something else'; },
+    function (u) { return 'attempt #' + rrCount + ' ("' + u + '"): still rickrolled. crazy how that works.'; },
+    function (u) { return 'there is literally a giant yellow bookmark for taggame.io right above you'; }
+  ];
+
+  var LOAD_LIES = [
+    'Bypassing Pentagon firewall...',
+    'Downloading more RAM...',
+    'Asking the teacher nicely...',
+    'Routing through 47 fake VPNs...',
+    '100% definitely unblocking...'
+  ];
+
+  // Backup Web Audio synth ONLY if the real MP3 is blocked by a network filter
+  var audioCtx = null, synthTimer = null;
+  var MELODY = [
+    [53,2],[55,2],[58,2],[55,2],[62,3],[62,3],[60,6],
+    [53,2],[55,2],[58,2],[55,2],[60,3],[60,3],[58,3],[57,1],[55,2],
+    [53,2],[55,2],[58,2],[55,2],[58,4],[60,2],[57,3],[55,1],[53,4],[53,2],[60,4],[58,6],
+    [0,2]
+  ];
+  function startFallbackSynth() {
+    stopFallbackSynth();
+    if (muted) return;
+    try {
+      var AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      if (!audioCtx) audioCtx = new AC();
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+    } catch (e) { return; }
+    var idx = 0, stepMs = 132;
+    function nextNote() {
+      if (currentView !== 'rick' || muted) { stopFallbackSynth(); return; }
+      var item = MELODY[idx % MELODY.length];
+      idx++;
+      var note = item[0], dur = item[1] * stepMs;
+      if (note > 0 && audioCtx) {
+        var now = audioCtx.currentTime;
+        var osc = audioCtx.createOscillator(), g = audioCtx.createGain();
+        osc.type = 'square';
+        osc.frequency.setValueAtTime(440 * Math.pow(2, (note - 69) / 12), now);
+        g.gain.setValueAtTime(0.08, now);
+        g.gain.exponentialRampToValueAtTime(0.001, now + (dur / 1000) * 0.92);
+        osc.connect(g); g.connect(audioCtx.destination);
+        osc.start(now); osc.stop(now + dur / 1000);
+      }
+      synthTimer = setTimeout(nextNote, dur);
+    }
+    nextNote();
+  }
+  function stopFallbackSynth() {
+    if (synthTimer) { clearTimeout(synthTimer); synthTimer = null; }
+  }
+
+  function playRickAudio() {
+    var a = $('rickAudio');
+    a.muted = muted;
+    if (muted) { a.pause(); stopFallbackSynth(); return; }
+    try {
+      a.currentTime = 0;
+      var p = a.play();
+      if (p && p.catch) p.catch(function () { startFallbackSynth(); });
+    } catch (e) {
+      startFallbackSynth();
+    }
+  }
+  function stopRickAudio() {
+    var a = $('rickAudio');
+    try { a.pause(); a.currentTime = 0; } catch (e) {}
+    stopFallbackSynth();
+  }
+
+  function saySarcasm(msg) {
+    var b = $('sarcasmBar');
+    b.textContent = msg;
+    b.hidden = false;
+    clearTimeout(saySarcasm._t);
+    saySarcasm._t = setTimeout(function () { b.hidden = true; }, 4000);
+  }
+
+  function isTagGame(raw) {
+    var s = String(raw || '').trim();
+    if (!s) return false;
+    if (/^tag(\s*game)?$/i.test(s)) return true;
+    if (!/^[a-zA-Z][a-zA-Z0-9+.-]*:\/\//.test(s)) s = 'https://' + s;
+    try {
+      var h = new URL(s).hostname.toLowerCase();
+      return h === 'taggame.io' || h === 'www.taggame.io';
+    } catch (e) {
+      return false;
+    }
+  }
+
+  function showHome() {
+    currentView = 'home';
+    stopRickAudio();
+    $('gameFrame').src = 'about:blank';
+    $('gameFrame').hidden = true;
+    $('rickView').hidden = true;
+    $('loading').hidden = true;
+    $('homeView').hidden = false;
+    $('fullBtn').hidden = true;
+    $('extBtn').hidden = true;
+    $('fsBtn').hidden = true;
+    $('topUrl').value = '';
+    $('statusTxt').textContent = 'TOTALLY CONNECTED';
+    $('rrCount').textContent = String(rrCount);
+  }
+
+  function openTagGame() {
+    currentView = 'game';
+    stopRickAudio();
+    $('homeView').hidden = true;
+    $('rickView').hidden = true;
+    $('loading').hidden = false;
+    $('loadMsg').textContent = 'Opening the ONE real link (taggame.io)...';
+    $('progBar').style.width = '15%';
+    $('topUrl').value = 'https://taggame.io';
+    $('statusTxt').textContent = 'LOADING TAG...';
+
+    setTimeout(function () { $('progBar').style.width = '100%'; }, 30);
+    setTimeout(function () {
+      if (currentView !== 'game') return;
+      $('loading').hidden = true;
+      $('gameFrame').src = gameSrc();
+      $('gameFrame').hidden = false;
+      $('fullBtn').hidden = false;
+      $('fullBtn').textContent = fullPageMode ? 'Game only' : 'Full page';
+      $('extBtn').hidden = false;
+      $('fsBtn').hidden = false;
+      $('statusTxt').textContent = 'ACTUALLY WORKING (taggame.io)';
+    }, 420);
+  }
+
+  function triggerRickroll(attempted) {
+    currentView = 'rick';
+    rrCount++;
+    $('rrCount').textContent = String(rrCount);
+    $('gameFrame').src = 'about:blank';
+    $('gameFrame').hidden = true;
+    $('homeView').hidden = true;
+    $('fullBtn').hidden = true;
+    $('extBtn').hidden = true;
+    $('fsBtn').hidden = true;
+    $('loading').hidden = false;
+    $('loadMsg').textContent = LOAD_LIES[(rrCount - 1) % LOAD_LIES.length];
+    $('progBar').style.width = '18%';
+    $('topUrl').value = String(attempted || '');
+    $('statusTxt').textContent = 'UNBLOCKING...';
+
+    // Start real MP3 inside the click/submit gesture so browser allows sound
+    playRickAudio();
+
+    setTimeout(function () { $('progBar').style.width = '100%'; }, 30);
+    setTimeout(function () {
+      if (currentView !== 'rick') return;
+      $('loading').hidden = true;
+      $('rickView').hidden = false;
+      var fn = ROASTS[(rrCount - 1) % ROASTS.length];
+      $('roastTxt').textContent = fn(String(attempted || 'that').slice(0, 60));
+      $('statusTxt').textContent = 'RICKROLLED x' + rrCount;
+    }, 420);
+  }
+
+  function navigate(raw) {
+    var val = String(raw || '').trim();
+    if (!val) return;
+    if (isTagGame(val)) openTagGame();
+    else triggerRickroll(val);
+  }
+
+  $('homeForm').addEventListener('submit', function (e) { e.preventDefault(); navigate($('homeUrl').value); });
+  $('topForm').addEventListener('submit', function (e) { e.preventDefault(); navigate($('topUrl').value); });
+  $('megaBmBtn').addEventListener('click', openTagGame);
+  $('giantTagCard').addEventListener('click', openTagGame);
+  $('giantTagCard').addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openTagGame(); } });
+
+  [].forEach.call(document.querySelectorAll('.quick a'), function (a) {
+    a.addEventListener('click', function (e) { e.preventDefault(); navigate(a.getAttribute('data-go')); });
+  });
+
+  $('homeBtn').addEventListener('click', showHome);
+  $('backBtn').addEventListener('click', function () {
+    if (currentView === 'home') saySarcasm('Back to where? You literally just got here.');
+    else showHome();
+  });
+  $('reloadBtn').addEventListener('click', function () {
+    if (currentView === 'game') openTagGame();
+    else if (currentView === 'rick') triggerRickroll($('topUrl').value || 'reloading a rickroll');
+    else saySarcasm('Reloaded nothing. Congrats.');
+  });
+  $('vpnBtn').addEventListener('click', function () {
+    vpnClicks++;
+    var labels = ['VPN: STILL FAKE', 'VPN: Antarctica', 'VPN: Your Basement', 'VPN: Definitely Real', 'VPN: ON (Mars)'];
+    $('vpnBtn').textContent = labels[vpnClicks % labels.length];
+    saySarcasm('This VPN button does literally nothing, but nice click.');
+  });
+  $('setBtn').addEventListener('click', function () {
+    saySarcasm('Settings: (1) Play taggame.io. (2) Stop trying other sites. That is all.');
+  });
+  $('fullBtn').addEventListener('click', function () { fullPageMode = !fullPageMode; openTagGame(); });
+  $('extBtn').addEventListener('click', function () { window.open(gameSrc(), '_blank', 'noopener'); });
+  $('fsBtn').addEventListener('click', function () { var f = $('gameFrame'); if (f.requestFullscreen) f.requestFullscreen(); });
+  $('goTagBtn').addEventListener('click', openTagGame);
+  $('againBtn').addEventListener('click', showHome);
+  $('muteBtn').addEventListener('click', function () {
+    muted = !muted;
+    $('muteBtn').textContent = muted ? 'unmute (good choice)' : 'mute (coward)';
+    if (muted) stopRickAudio(); else playRickAudio();
+  });
+})();
+</script>
+</body>
+</html>
