@@ -376,6 +376,16 @@
     </div>
   </div>
 
+  <div class="home" id="ownTab" hidden>
+    <h1>almost there</h1>
+    <p class="sub">this browser won't let the game run inside this page (school Chromebooks do that)</p>
+    <div class="giant-tag-card" id="ownTabBtn" role="button" tabindex="0">
+      <div class="arrows">▼▼▼ CLICK TO PLAY IN ITS OWN TAB ▼▼▼</div>
+      <div class="row"><div class="bigtitle">▶ PLAY TAG GAME</div></div>
+      <div class="smallnote">opens a new tab · still only taggame.io works there</div>
+    </div>
+  </div>
+
   <iframe id="gameFrame" hidden allowfullscreen allow="autoplay; fullscreen; gamepad"></iframe>
 
   <div class="rick" id="rickView" hidden>
@@ -430,8 +440,14 @@
       var h = ''; try { h = new URL(d.url).hostname; } catch (x) {}
       if (h && !tagHost(h) && currentView === 'game') { triggerRickroll(d.url); return; }
       if (currentView === 'game') $('topUrl').value = d.url;
-    } else if (d.spExp === 'own-tab') {
-      $('statusTxt').textContent = 'THIS BROWSER BLOCKS IT IN HERE: PRESS "Open direct"';
+    } else if (d.spExp === 'own-tab' || d.spExp === 'failed') {
+      // This browser won't run the game inside this page (school Chromebooks often block it):
+      // one click opens it in a tab of its own, where it works.
+      if (currentView !== 'game') return;
+      $('gameFrame').src = 'about:blank';
+      $('gameFrame').hidden = true;
+      $('ownTab').hidden = false;
+      $('statusTxt').textContent = 'NEEDS ITS OWN TAB';
     }
   });
 
@@ -538,6 +554,7 @@
     $('gameFrame').hidden = true;
     $('rickView').hidden = true;
     $('loading').hidden = true;
+    $('ownTab').hidden = true;
     $('homeView').hidden = false;
     $('fullBtn').hidden = true;
     $('extBtn').hidden = true;
@@ -550,6 +567,7 @@
   function openTagGame() {
     currentView = 'game';
     stopRickAudio();
+    $('ownTab').hidden = true;
     $('homeView').hidden = true;
     $('rickView').hidden = true;
     $('loading').hidden = false;
@@ -578,6 +596,7 @@
     $('rrCount').textContent = String(rrCount);
     $('gameFrame').src = 'about:blank';
     $('gameFrame').hidden = true;
+    $('ownTab').hidden = true;
     $('homeView').hidden = true;
     $('fullBtn').hidden = true;
     $('extBtn').hidden = true;
@@ -642,6 +661,8 @@
   $('extBtn').addEventListener('click', function () { window.open(gameSrc(), '_blank', 'noopener'); });
   $('fsBtn').addEventListener('click', function () { var f = $('gameFrame'); if (f.requestFullscreen) f.requestFullscreen(); });
   $('goTagBtn').addEventListener('click', openTagGame);
+  $('ownTabBtn').addEventListener('click', function () { window.open(gameSrc(), '_blank'); });
+  $('ownTabBtn').addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); window.open(gameSrc(), '_blank'); } });
   $('againBtn').addEventListener('click', showHome);
   $('muteBtn').addEventListener('click', function () {
     muted = !muted;
