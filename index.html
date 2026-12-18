@@ -1398,7 +1398,7 @@ async function start3d(given, lv, split) {
 /* ---------------- suggestions ---------------- */
 // They go to the owner's Simple Proxy server (read on its admin page). Tries each server in turn,
 // and a websocket if ordinary requests are blocked on this network.
-const SUGGEST_SERVERS = ['https://simple-proxy-production-d7b6cc76.up.railway.app', 'https://simple-proxy-1e6mua.fly.dev', 'https://simple-proxy-xsjo.onrender.com'];
+const SUGGEST_SERVERS = ['https://simple-proxy-production-d7b6cc76.up.railway.app', 'https://simple-proxy-xsjo.onrender.com'];
 function sendOne(url, body) {
   const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), 9000);
   return fetch(url + '/__proxy/suggest', { method: 'POST', headers: { 'content-type': 'text/plain' }, body, signal: ctl.signal })
