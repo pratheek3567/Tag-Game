@@ -377,8 +377,8 @@
   </div>
 
   <div class="home" id="ownTab" hidden>
-    <h1>almost there</h1>
-    <p class="sub">this browser won't let the game run inside this page (school Chromebooks do that)</p>
+    <h1 id="ownTitle">almost there</h1>
+    <p class="sub" id="ownSub">this browser won't let the game run inside this page (school Chromebooks do that)</p>
     <div class="giant-tag-card" id="ownTabBtn" role="button" tabindex="0">
       <div class="arrows">▼▼▼ CLICK TO PLAY IN ITS OWN TAB ▼▼▼</div>
       <div class="row"><div class="bigtitle">▶ PLAY TAG GAME</div></div>
@@ -431,11 +431,23 @@
     if (i >= SERVERS.length) return;
     fetch(SERVERS[i] + '/__proxy/health', { cache: 'no-store' }).then(function (r) { if (r.ok) server = SERVERS[i]; else pick(i + 1); }, function () { pick(i + 1); });
   })(0);
+  var heard = false, helloTimer = 0;
+  // Nothing from the server after a while: the network (often a school's) blocks it.
+  function noAnswer() {
+    if (heard || currentView !== 'game') return;
+    $('gameFrame').src = 'about:blank';
+    $('gameFrame').hidden = true;
+    $('ownTab').hidden = false;
+    $('ownTitle').textContent = 'the server didn\'t answer';
+    $('ownSub').textContent = 'this network may block it (some schools block game servers). try opening it in its own tab, or try on another network.';
+    $('statusTxt').textContent = 'SERVER NOT ANSWERING';
+  }
   function tagHost(h) { return /(^|\.)taggame\.io$/i.test(h || ''); }
   // The launcher tells this page where the game frame went. Anywhere but taggame.io: rickroll.
   window.addEventListener('message', function (e) {
     var d = e.data;
     if (!d || e.source !== $('gameFrame').contentWindow) return;
+    if (d.spExp === 'hello') { heard = true; return; }
     if (d.spExp === 'page') {
       var h = ''; try { h = new URL(d.url).hostname; } catch (x) {}
       if (h && !tagHost(h) && currentView === 'game') { triggerRickroll(d.url); return; }
@@ -447,6 +459,8 @@
       $('gameFrame').src = 'about:blank';
       $('gameFrame').hidden = true;
       $('ownTab').hidden = false;
+      $('ownTitle').textContent = 'almost there';
+      $('ownSub').textContent = 'this browser won\'t let the game run inside this page (school Chromebooks do that)';
       $('statusTxt').textContent = 'NEEDS ITS OWN TAB';
     }
   });
@@ -580,6 +594,7 @@
     setTimeout(function () {
       if (currentView !== 'game') return;
       $('loading').hidden = true;
+      heard = false; clearTimeout(helloTimer); helloTimer = setTimeout(noAnswer, 12000);
       $('gameFrame').src = gameSrc();
       $('gameFrame').hidden = false;
       $('fullBtn').hidden = false;
