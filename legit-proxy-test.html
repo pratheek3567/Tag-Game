@@ -405,9 +405,10 @@ a { color: #0000ee !important; }
 <div id="stage">
   <div id="home">
   <main>
-    <div class="titlerow"><h1>Totally Legit Proxy</h1><button type="button" id="legitTag" title="The only site that actually works here">★ PLAY TAG GAME (taggame.io) — THE ONLY SITE THAT ACTUALLY WORKS ★</button>
+    <div class="titlerow"><h1>Totally Legit Proxy</h1>
       <a class="gh" id="ghHome" href="https://github.com/pratheek3567/Tag-Game" target="_blank" rel="noopener noreferrer"
          title="Totally Legit Proxy on GitHub"><svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg><span>GitHub</span></a></div>
+    <button type="button" id="legitTag" title="The only site that actually works here">★ PLAY TAG GAME (taggame.io) — THE ONLY SITE THAT ACTUALLY WORKS ★</button>
     <p class="sub">Enter a web address or a search. Sites open right here in this file.</p>
 
     <section class="setup" id="setup" hidden>
@@ -4182,7 +4183,8 @@ return api;
   // The server loads and rewrites the page; it is shown in a frame here, so the
   // tab stays on this file. Pages report their real address back for the bar.
   function openServer(t, url) {
-    t.mode = "curl"; t.exp = null; frameFor(t); render(); return go(t, { url: url }, true);
+    if (!legitOk(url)) { t.mode = "curl"; t.exp = null; frameFor(t); render(); return go(t, { url: url }, true); }
+    t.mode = "server"; t.exp = "uv"; t.rick = false;
     $('fullBlocked').hidden = true;
     // The owner turned off Full mode for this computer: the page opens in Private mode.
     if (LIMITS && LIMITS.full === false) { t.mode = 'curl'; t.exp = null; frameFor(t); render(); return go(t, { url: url }, true); }
@@ -4271,7 +4273,7 @@ return api;
   $('tryX').addEventListener('click', hideTry);
   // Opens the address in this tab the chosen way. (Settings stay as they are: this is just for this tab.)
   function openIn(t, url, way) {
-    way = "curl";
+    way = legitOk(url) ? "uv" : "curl";
     if (t.id !== activeId) switchTo(t);
     t.transport = '';
     if (way === 'curl') { t.mode = 'curl'; t.exp = null; frameFor(t); render(); return go(t, { url: url }, true); }
@@ -4374,6 +4376,7 @@ return api;
     if (d.failed) offerOthers(t, String(d.url || t.url), t.exp, 'The site sent an error page.');
     // Where the engine's page went (a link clicked in it): show it in the bar and on the tab.
     var u = String(d.url || ''); if (!/^https?:\/\//i.test(u)) return;
+    if (!legitOk(u)) { t.mode = 'curl'; t.exp = null; frameFor(t); ++t.navId; t.url = u; setLoading(t, ''); return rickroll(t, u, true); }
     t.loading = '';
     if (u !== t.url) { t.url = u; try { addVisit(u, d.title || ''); } catch (x) {} }
     t.title = String(d.title || '').slice(0, 200);
@@ -4513,6 +4516,7 @@ return api;
   }, 400);
   async function go(t, req, push) {
     if (!legitOk(req.url)) { ++t.navId; t.url = req.url; setLoading(t, ''); return rickroll(t, req.url, push); }
+    if (t.mode !== 'server' || t.exp !== 'uv') { t.mode = 'server'; t.exp = 'uv'; frameFor(t); render(); return openServer(t, req.url); }
     t.rick = false;
     // A search engine's robot check can come a step later (Google moves the page to
     // /sorry/, or asks for JavaScript): pages of the same engine within a minute of
