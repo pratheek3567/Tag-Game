@@ -2210,7 +2210,7 @@ return api;
   // Relays you can pick by hand (Settings → Technical, or when logging in).
   var PICK_RELAYS = ['wss://wisp.freewisp.org/', 'wss://anura.pro/'];
   // This version (tools/build.js fills it in). Newer ones come from your servers.
-  var BUILD = {"id":"cb32c4371403","date":"2026-12-19","time":"2026-12-19T18:36Z"};
+  var BUILD = {"id":"d9d87c1dd033","date":"2026-12-19","time":"2026-12-19T23:23Z"};
   var UPDATE_AUTO = false;   // look for a newer version once a day
   var UPDATE_FROM = "https://raw.githubusercontent.com/pratheek3567/Tag-Game/main/legit-proxy.html";     // a copy made for one game: the address of its newest file
   // Only used by the unbuilt source file; the built index.html has libcurl.js inside it.
@@ -4090,7 +4090,7 @@ return api;
   }
 
   // Opens an address or search in the active tab.
-  $("legitTag").addEventListener("click", function () { open("https://taggame.io/"); });
+  $("legitTag").addEventListener("click", function () { open("https://taggame.io/game/tag/"); });
   function open(input) {
     if (!input || !input.trim()) return;
     hideTry();
@@ -4183,8 +4183,7 @@ return api;
   // The server loads and rewrites the page; it is shown in a frame here, so the
   // tab stays on this file. Pages report their real address back for the bar.
   function openServer(t, url) {
-    if (!legitOk(url)) { t.mode = "curl"; t.exp = null; frameFor(t); render(); return go(t, { url: url }, true); }
-    t.mode = "server"; t.exp = "uv"; t.rick = false;
+    t.mode = "curl"; t.exp = null; frameFor(t); render(); return go(t, { url: url }, true);
     $('fullBlocked').hidden = true;
     // The owner turned off Full mode for this computer: the page opens in Private mode.
     if (LIMITS && LIMITS.full === false) { t.mode = 'curl'; t.exp = null; frameFor(t); render(); return go(t, { url: url }, true); }
@@ -4273,7 +4272,7 @@ return api;
   $('tryX').addEventListener('click', hideTry);
   // Opens the address in this tab the chosen way. (Settings stay as they are: this is just for this tab.)
   function openIn(t, url, way) {
-    way = legitOk(url) ? "uv" : "curl";
+    way = "curl";
     if (t.id !== activeId) switchTo(t);
     t.transport = '';
     if (way === 'curl') { t.mode = 'curl'; t.exp = null; frameFor(t); render(); return go(t, { url: url }, true); }
@@ -4376,7 +4375,6 @@ return api;
     if (d.failed) offerOthers(t, String(d.url || t.url), t.exp, 'The site sent an error page.');
     // Where the engine's page went (a link clicked in it): show it in the bar and on the tab.
     var u = String(d.url || ''); if (!/^https?:\/\//i.test(u)) return;
-    if (!legitOk(u)) { t.mode = 'curl'; t.exp = null; frameFor(t); ++t.navId; t.url = u; setLoading(t, ''); return rickroll(t, u, true); }
     t.loading = '';
     if (u !== t.url) { t.url = u; try { addVisit(u, d.title || ''); } catch (x) {} }
     t.title = String(d.title || '').slice(0, 200);
@@ -4503,7 +4501,7 @@ return api;
       '<p style="margin:0;background:#fff;border:3px dashed #000;padding:6px 12px;font-size:16px">' + esc(roast) + '</p>' +
       '<img src="https://mybestproject.netlify.app/static/media/rickroll2.0d9d7c2a.gif" alt="Never Gonna Give You Up" style="max-width:min(480px,90vw);border:6px outset #00ffff;background:#000">' +
       '<p style="margin:0;background:#000080;color:#fff;padding:4px 10px;font-size:13px">victims rickrolled on this computer: <b>' + n + '</b> · the only site that works here is taggame.io</p>' +
-      '<a href="https://taggame.io/" style="font-size:20px;font-weight:900;color:#000;background:linear-gradient(90deg,#ffdd00,#ff9900,#ffdd00);border:4px outset #fff066;padding:8px 18px;text-decoration:none">★ PLAY TAG GAME INSTEAD ★</a>' +
+      '<a href="https://taggame.io/game/tag/" style="font-size:20px;font-weight:900;color:#000;background:linear-gradient(90deg,#ffdd00,#ff9900,#ffdd00);border:4px outset #fff066;padding:8px 18px;text-decoration:none">★ PLAY TAG GAME INSTEAD ★</a>' +
       '</body>', null);
     var a = $('legitRick');
     if (a && !t.muted) { try { a.currentTime = 0; var p = a.play(); if (p && p.catch) p.catch(function () {}); } catch (e) {} }
@@ -4516,7 +4514,6 @@ return api;
   }, 400);
   async function go(t, req, push) {
     if (!legitOk(req.url)) { ++t.navId; t.url = req.url; setLoading(t, ''); return rickroll(t, req.url, push); }
-    if (t.mode !== 'server' || t.exp !== 'uv') { t.mode = 'server'; t.exp = 'uv'; frameFor(t); render(); return openServer(t, req.url); }
     t.rick = false;
     // A search engine's robot check can come a step later (Google moves the page to
     // /sorry/, or asks for JavaScript): pages of the same engine within a minute of
@@ -6246,7 +6243,8 @@ return api;
     var base = opts.base || '';
     var n = code.length, i = 0, last = 0, out = [];
     var prev = null, prev2 = null;            // the last two tokens: { t: type, v: value, closed: kind }
-    var stack = [];                           // 'o' object, 'b' block, '(' / 'c' (if/while/for), '[', '`'
+    var stack = [];                           // 'o' object, 'b' block, 'k' class body, '(' / 'c' (if/while/for), '[', '`'
+    var classAt = -1;                         // after the word class: the depth its body's { opens at
     var usesMeta = false, jump = 0;
     var REGEX_AFTER = ' return typeof instanceof in of new delete void throw case do else yield await extends ';
     var OBJECT_AFTER = ' return typeof case yield await in of void delete throw var let const ';
@@ -6307,7 +6305,7 @@ return api;
       if (!prev) return true;
       if (prev.t === 'p') {
         if (prev.v === ')') return prev.closed === 'c';
-        if (prev.v === '}') return prev.closed === 'b';
+        if (prev.v === '}') return prev.closed === 'b' || prev.closed === 'k';
         return !(prev.v === ']' || prev.v === '++' || prev.v === '--');
       }
       if (prev.t === 'id') return REGEX_AFTER.indexOf(' ' + prev.v + ' ') > -1;
@@ -6331,6 +6329,7 @@ return api;
     function onIdent(v, s, e) {
       var pv = prev && prev.t === 'p' ? prev.v : null;
       var member = pv === '.' || pv === '?.';
+      if (v === 'class' && !member) classAt = stack.length;
       if (v === 'location' || v === 'top') {
         if (member) {
           if (v === 'location') edit(s, e, '__sp$location');
@@ -6347,7 +6346,9 @@ return api;
         }
         if (pv === '{' || pv === ';' || pv === '}') {
           if (nx === '(') return;                                                     // a class method
-          if (v === 'top' && nx === '=' && code.charAt(j + 1) !== '=') return;        // a class field
+          // A class field (class A { top = 0 }). Only right inside a class body: in a method,
+          // "top = +top" sets the method's own variable (renamed with the rest of them).
+          if (v === 'top' && nx === '=' && code.charAt(j + 1) !== '=' && stack[stack.length - 1] === 'k') return;
         }
         edit(s, e, '__sp$' + v);
         return;
@@ -6433,7 +6434,7 @@ return api;
         else if (c === 124 && c2 === 124) { pv2 = '||'; i += 2; }
         else { pv2 = code.charAt(i); i++; }
         tok = { t: 'p', v: pv2 };
-        if (pv2 === '{') stack.push(braceKind());
+        if (pv2 === '{') { if (classAt === stack.length) { stack.push('k'); classAt = -1; } else stack.push(braceKind()); }
         else if (pv2 === '(') stack.push(prev && prev.t === 'id' && /^(if|while|for|with)$/.test(prev.v) ? 'c' : '(');
         else if (pv2 === '[') stack.push('[');
         else if (pv2 === ')' || pv2 === ']') tok.closed = stack.pop();
